@@ -23,9 +23,10 @@ concurrency:
 jobs:
   controlla:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 350
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
 
@@ -46,21 +47,31 @@ jobs:
         if: ${{ !inputs.prova }}
         run: |
           git fetch -q origin stato 2>/dev/null && git show FETCH_HEAD:stato.json > stato.json 2>/dev/null || echo "{}" > stato.json
-          cp stato.json /tmp/stato_prima.json
 
-      - name: Controlla le fonti
+      # Il cron di GitHub su questo workflow non e' mai partito (13/12/2026: zero giri in dieci ore), quindi il
+      # controllo si tiene vivo da solo come faceva "monitor": un giro ogni 10 minuti per circa 5 ore e mezza, poi
+      # il passo dopo rilancia il workflow. Il cron resta come riserva, se il giro si interrompe.
+      - name: Controlla le fonti ogni 10 minuti
         if: ${{ !inputs.prova }}
-        run: python3 -u aggiornamenti.py 2>&1 | tee run.log
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Salva lo stato (branch "stato")
-        if: ${{ !inputs.prova }}
         run: |
-          cmp -s stato.json /tmp/stato_prima.json && { echo "stato invariato"; exit 0; }
-          mkdir -p /tmp/s && cp stato.json run.log /tmp/s/
-          cd /tmp/s && git init -q && git checkout -q -b stato
-          git -c user.name="duo-alert" -c user.email="duo-alert@users.noreply.github.com" add .
-          git -c user.name="duo-alert" -c user.email="duo-alert@users.noreply.github.com" commit -q -m "Stato aggiornamenti ${{ github.run_id }}"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" stato
+          for i in $(seq 1 33); do
+            cp stato.json /tmp/stato_prima.json
+            { date -u +"== %Y-%m-%dT%H:%M:%SZ giro $i"; python3 -u aggiornamenti.py 2>&1 || true; } | tee run.log
+            if ! cmp -s stato.json /tmp/stato_prima.json; then
+              rm -rf /tmp/s && mkdir -p /tmp/s && cp stato.json run.log /tmp/s/
+              ( cd /tmp/s && git init -q && git checkout -q -b stato \
+                && git -c user.name="duo-alert" -c user.email="duo-alert@users.noreply.github.com" add . \
+                && git -c user.name="duo-alert" -c user.email="duo-alert@users.noreply.github.com" commit -q -m "Stato aggiornamenti ${{ github.run_id }} giro $i" \
+                && git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" stato ) || echo "stato non salvato"
+            fi
+            sleep 600
+          done
+
+      - name: Rilancia il workflow
+        if: ${{ !inputs.prova && !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run aggiornamenti.yml --repo "${{ github.repository }}" --ref main
