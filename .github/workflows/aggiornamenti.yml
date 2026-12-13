@@ -1,0 +1,55 @@
+name: aggiornamenti
+
+# Avvisi sul telefono (ntfy) quando esce un aggiornamento dei progetti: articoli di RetroInTasca, sito Copilota
+# Dolphin, eventi di Pokemon Sleep. Gira sulle macchine di GitHub, gratis perche' il repository e' pubblico.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      prova:
+        description: "Manda solo una notifica di prova"
+        type: boolean
+        default: false
+
+concurrency:
+  group: aggiornamenti
+  cancel-in-progress: false
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Notifica di prova
+        if: ${{ inputs.prova }}
+        run: python3 -u aggiornamenti.py --prova
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+
+      - name: Riprendi lo stato (branch "stato")
+        if: ${{ !inputs.prova }}
+        run: |
+          git fetch -q origin stato 2>/dev/null && git show FETCH_HEAD:stato.json > stato.json 2>/dev/null || echo "{}" > stato.json
+          cp stato.json /tmp/stato_prima.json
+
+      - name: Controlla le fonti
+        if: ${{ !inputs.prova }}
+        run: python3 -u aggiornamenti.py 2>&1 | tee run.log
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Salva lo stato (branch "stato")
+        if: ${{ !inputs.prova }}
+        run: |
+          cmp -s stato.json /tmp/stato_prima.json && { echo "stato invariato"; exit 0; }
+          mkdir -p /tmp/s && cp stato.json run.log /tmp/s/
+          cd /tmp/s && git init -q && git checkout -q -b stato
+          git -c user.name="duo-alert" -c user.email="duo-alert@users.noreply.github.com" add .
+          git -c user.name="duo-alert" -c user.email="duo-alert@users.noreply.github.com" commit -q -m "Stato aggiornamenti ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" stato
