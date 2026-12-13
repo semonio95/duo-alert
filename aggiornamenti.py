@@ -90,6 +90,11 @@ def sleep_eventi(stato):
 
 
 def main():
+    if "--prova-build" in sys.argv:
+        # la stessa notifica che manda la build di Duo GBA, per provare l'automazione sul telefono
+        n = sys.argv[sys.argv.index("--prova-build") + 1]
+        avvisa("Duo GBA build %s pronta" % n, "Prova dell'aggiornamento automatico.", "https://github.com/semonio95/duo-gba/releases/download/build-%s/DuoGBA.ipa" % n, "video_game")
+        return 0
     if "--prova" in sys.argv:
         avvisa("Avvisi dei progetti: attivi", "Da ora ricevi qui gli aggiornamenti di RetroInTasca, Copilota Dolphin, Pokémon Sleep e Duo GBA.", "https://claude.ai/artifact/C6eAm82UL1mQZXqqbLdnwj", "white_check_mark")
         return 0

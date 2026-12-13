@@ -11,6 +11,10 @@ on:
         description: "Manda solo una notifica di prova"
         type: boolean
         default: false
+      prova_build:
+        description: "Numero di build: manda la stessa notifica di una build di Duo GBA"
+        type: string
+        default: ""
 
 concurrency:
   group: aggiornamenti
@@ -30,6 +34,13 @@ jobs:
         run: python3 -u aggiornamenti.py --prova
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+
+      - name: Notifica di prova di una build di Duo GBA
+        if: ${{ inputs.prova_build != '' && inputs.prova_build != null }}
+        run: python3 -u aggiornamenti.py --prova-build "$N"
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          N: ${{ inputs.prova_build }}
 
       - name: Riprendi lo stato (branch "stato")
         if: ${{ !inputs.prova }}
