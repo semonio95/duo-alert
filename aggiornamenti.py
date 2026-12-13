@@ -23,6 +23,8 @@ import xml.etree.ElementTree as ET
 TOPIC = os.environ.get("NTFY_TOPIC") or "duo-alert-7q4k9x2mzt"
 STATO = "stato.json"
 UA = {"User-Agent": "duo-alert-aggiornamenti/1.0"}
+# toccando una notifica si apre la dashboard dei progetti (richiesta di Simone, 13/12/2026)
+DASHBOARD = "https://claude.ai/artifact/C6eAm82UL1mQZXqqbLdnwj"
 
 
 def scarica(url, extra=None):
@@ -61,7 +63,7 @@ def retrointasca(stato):
         return
     nuovi = [(l, t) for l, t in articoli if l not in visti]
     for link, titolo in nuovi[:3]:
-        avvisa("RetroInTasca: nuovo articolo", titolo, link, "newspaper")
+        avvisa("RetroInTasca: nuovo articolo", titolo, DASHBOARD, "newspaper")
     stato["retrointasca"] = sorted(set(visti) | {l for l, _ in articoli})
 
 
@@ -71,7 +73,7 @@ def copilota(stato):
     print("Copilota Dolphin: impronta", impronta[:12])
     prima = stato.get("copilota")
     if prima and prima != impronta:
-        avvisa("Copilota Dolphin aggiornato", "Il sito ha una versione nuova. Tocca per aprirlo.", url, "car")
+        avvisa("Copilota Dolphin aggiornato", "Il sito ha una versione nuova.", DASHBOARD, "car")
     stato["copilota"] = impronta
 
 
@@ -85,7 +87,7 @@ def sleep_eventi(stato):
     print("Eventi Pokemon Sleep: commit", sha[:7])
     prima = stato.get("sleep_eventi")
     if prima and prima != sha:
-        avvisa("Pokemon Sleep: eventi aggiornati", riga, "https://github.com/semonio95/sleep-events/blob/main/events.json", "crescent_moon")
+        avvisa("Pokemon Sleep: eventi aggiornati", riga, DASHBOARD, "crescent_moon")
     stato["sleep_eventi"] = sha
 
 
@@ -93,10 +95,10 @@ def main():
     if "--prova-build" in sys.argv:
         # la stessa notifica che manda la build di Duo GBA, per provare l'automazione sul telefono
         n = sys.argv[sys.argv.index("--prova-build") + 1]
-        avvisa("Duo GBA build %s pronta" % n, "Prova dell'aggiornamento automatico.", "https://github.com/semonio95/duo-gba/releases/download/build-%s/DuoGBA.ipa" % n, "video_game")
+        avvisa("Duo GBA build %s pronta" % n, "Prova dell'aggiornamento automatico.", DASHBOARD, "video_game")
         return 0
     if "--prova" in sys.argv:
-        avvisa("Avvisi dei progetti: attivi", "Da ora ricevi qui gli aggiornamenti di RetroInTasca, Copilota Dolphin, Pokémon Sleep e Duo GBA.", "https://claude.ai/artifact/C6eAm82UL1mQZXqqbLdnwj", "white_check_mark")
+        avvisa("Avvisi dei progetti: attivi", "Da ora ricevi qui gli aggiornamenti di RetroInTasca, Copilota Dolphin, Pokémon Sleep e Duo GBA.", DASHBOARD, "white_check_mark")
         return 0
     try:
         stato = json.load(open(STATO))
