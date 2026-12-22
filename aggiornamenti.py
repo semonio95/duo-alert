@@ -33,7 +33,19 @@ def scarica(url, extra=None):
         return r.read()
 
 
+def regia_attiva():
+    """Vero se Simone ha attivato gli avvisi in Regia: in quel caso ntfy tace, per non scrivergli due volte."""
+    try:
+        return json.loads(scarica(DASHBOARD.replace("/regia/", "/api/regia/avvisi-attivi")))["attivi"] is True
+    except Exception as e:
+        print("Regia non risponde, uso ntfy: %r" % e)
+        return False
+
+
 def avvisa(titolo, testo, link, tag):
+    if regia_attiva() and "--prova" not in sys.argv:
+        print("  avviso lasciato a Regia:", titolo)
+        return
     # i titoli passano in un header HTTP: solo ASCII, il testo completo sta nel corpo
     titolo = titolo.encode("ascii", "ignore").decode()
     req = urllib.request.Request(
