@@ -23,8 +23,8 @@ import xml.etree.ElementTree as ET
 TOPIC = os.environ.get("NTFY_TOPIC") or "duo-alert-7q4k9x2mzt"
 STATO = "stato.json"
 UA = {"User-Agent": "duo-alert-aggiornamenti/1.0"}
-# toccando una notifica si apre la dashboard dei progetti (richiesta di Simone, 13/12/2026)
-DASHBOARD = "https://claude.ai/artifact/C6eAm82UL1mQZXqqbLdnwj"
+# toccando una notifica si apre Regia, l'app dei progetti (richiesta di Simone, 13/12 e 22/12/2026)
+DASHBOARD = "https://copilota-dolphin.semonio95.workers.dev/regia/"
 
 
 def scarica(url, extra=None):
